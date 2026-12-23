@@ -13252,6 +13252,7 @@ packages:
   name: wraptile-cwltool
   requires_dist:
   - gavicore>=0.5.0.dev0
+  - procodile>=0.5.0.dev0
   - wraptile>=0.5.0.dev0
   - cwl-utils>=0.42,<0.43
   - cwltool>=3.2.20260413085819,<4
