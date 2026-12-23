@@ -199,8 +199,9 @@ cov-wraptile = "pytest --cov wraptile-cwltool/src/wraptile_cwltool --cov-report=
 format = "ruff format ."
 check-wraptile = "ruff check wraptile-cwltool/src"
 typecheck = "mypy ."
-doc-build = "zensical build --strict"
-doc-serve = "zensical serve"
+download-roboto = "python docs/hooks/download_fonts.py"
+doc-build = { cmd = "zensical build --strict", depends-on = ["download-roboto"] }
+doc-serve = { cmd = "zensical serve", depends-on = ["download-roboto"] }
 
 [tool.pixi.tasks.tests]
 depends-on = [
