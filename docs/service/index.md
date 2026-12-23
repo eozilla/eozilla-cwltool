@@ -1,6 +1,6 @@
 The service sub-module provides the actual DRU implementation as well as means to validate incoming Earth Observation Application Packages.
 
-To start a local service instance, activate the Pixi environment and run `wraptile run -- eozilla_eoap.main:service`. The command line interface of `wraptile` is documented [here](https://eo-tools.github.io/eozilla/wraptile/).
+To start a local service instance, activate the Pixi environment and run or `wraptile run wraptile-cwltool` or `wraptile run -- wraptile_cwltool.main:service`. The command line interface of `wraptile` is documented [here](https://eo-tools.github.io/eozilla/wraptile/).
 
 ## Example Usage Scenario Walk-through
 
@@ -11,9 +11,9 @@ The interactions below are performed deliberately using cURL to highlight the en
 ```python
 from pathlib import Path
 
-from eozilla_eoap.cwltool.runner import CwlToolRunner
-from eozilla_eoap.procolike.local_eoap_registry import LocalEaopRegistry
-from eozilla_eoap.service import LocalEoapService
+from wraptile_cwltool.cwltool.runner import CwlToolRunner
+from wraptile_cwltool.procolike.local_eoap_registry import LocalEaopRegistry
+from wraptile_cwltool.service import LocalEoapService
 
 SERVICE_BASE_DIR: Path = Path().cwd().absolute()
 

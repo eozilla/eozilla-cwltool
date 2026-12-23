@@ -1,0 +1,72 @@
+#  Copyright (c) 2026 by the Eozilla team and contributors
+#  Permissions are hereby granted under the terms of the Apache 2.0 License:
+#  https://opensource.org/license/apache-2-0.
+
+[project]
+name = "wraptile-cwltool"
+version = "0.0.1.dev0"
+description = "Cwltool service for the Eozilla wraptile server"
+readme = "README.md"
+authors = [
+    {name = "Florian-Katerndahl", email = "Florian-Katerndahl@users.noreply.github.com"},
+    {name = "forman", email = "forman@users.noreply.github.com"},
+    {name = "pont-us", email = "pont-us@users.noreply.github.com"},
+]
+keywords = [
+  "cwl",
+  "eo",
+  "eoap",
+  "esa",
+  "data processing",
+  "ogc",
+]
+license = {text = "Apache-2.0"}
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development",
+  "Topic :: Scientific/Engineering",
+  "Typing :: Typed",
+  "Operating System :: POSIX",
+  "Operating System :: Unix",
+  "Operating System :: MacOS",
+]
+requires-python = ">=3.11"
+dependencies = [
+  # local dependencies
+  "gavicore >=0.5.0.dev0",
+  "procodile >=0.5.0.dev0",
+  "wraptile >=0.5.0.dev0",
+  "cwl-utils>=0.42,<0.43",
+  "cwltool>=3.2.20260413085819,<4",
+]
+
+[project.urls]
+Repository = "https://github.com/eozilla/eozilla-cwltool"
+Changelog = "https://github.com/eozilla/eozilla-cwltool/blob/main/CHANGES.md"
+Issues = "https://github.com/eozilla/eozilla-cwltool/issues"
+
+[project.entry-points."eozilla.wraptile.services"]
+wraptile-cwltool = "wraptile_cwltool.main:service"
+
+[build-system]
+requires = ["hatchling >= 1.26, <1.32"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/wraptile_cwltool/**/*",
+  "pyproject.toml",
+  "README.md",
+  "LICENSE",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wraptile_cwltool"]

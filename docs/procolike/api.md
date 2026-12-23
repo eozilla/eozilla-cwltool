@@ -2,10 +2,10 @@
 
 The Procolike Python API is provided by the `procolike` module.
 
-::: eozilla_eoap.procolike.LocalArtifactManager
+::: wraptile_cwltool.procolike.LocalArtifactManager
 
-::: eozilla_eoap.procolike.LocalEaopRegistry
+::: wraptile_cwltool.procolike.LocalEaopRegistry
 
-::: eozilla_eoap.procolike.EoapProcess
+::: wraptile_cwltool.procolike.EoapProcess
 
-::: eozilla_eoap.procolike.Job
+::: wraptile_cwltool.procolike.Job
