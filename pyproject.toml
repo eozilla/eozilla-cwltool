@@ -42,8 +42,9 @@ dependencies = [
   "typer >=0.26.0,<1",
   "uvicorn",
   # Eozilla dependency
-  "gavicore",
-  "wraptile",
+  "gavicore >=0.5.0.dev0",
+  "procodile >=0.5.0.dev0",
+  "wraptile >=0.5.0.dev0",
   "cwl-utils>=0.42,<0.43",
   "cwltool>=3.2.20260413085819,<4",
   "pystac[validation,urllib3]>=1.15.2,<2",
