@@ -1,6 +1,6 @@
 The service sub-module provides the actual DRU implementation as well as means to validate incoming Earth Observation Application Packages.
 
-To start a local service instance, activate the Pixi environment and run `wraptile run -- wraptile_cwltool.main:service`. The command line interface of `wraptile` is documented [here](https://eo-tools.github.io/eozilla/wraptile/).
+To start a local service instance, activate the Pixi environment and run or `wraptile run wraptile-cwltool` or `wraptile run -- wraptile_cwltool.main:service`. The command line interface of `wraptile` is documented [here](https://eo-tools.github.io/eozilla/wraptile/).
 
 ## Example Usage Scenario Walk-through
 
