@@ -1,6 +1,7 @@
 [project]
-name = "eozilla-eoap"
+name = "eozilla-cwltool"
 version = "0.0.1.dev0"
+description = "Cwltool-specific extension for Eozilla"
 readme = "README.md"
 license = {text = "Apache-2.0"}
 authors = [
@@ -46,18 +47,17 @@ dependencies = [
   "cwl-utils>=0.42,<0.43",
   "cwltool>=3.2.20260413085819,<4",
   "pystac[validation,urllib3]>=1.15.2,<2",
-  "mkdocs-mermaid2-plugin>=1.2.3,<2",
   "types-pyyaml>=6.0.12.20260815,<7",
 ]
 
 [project.urls]
-Repository = "https://github.com/eo-tools/eozilla-eoap"
-Changelog = "https://github.com/eo-tools/eozilla-eoap/blob/main/CHANGES.md"
-Issues = "https://github.com/eo-tools/eozilla-eoap/issues"
+Repository = "https://github.com/eozilla/eozilla-cwltool"
+Changelog = "https://github.com/eozilla/eozilla-cwltool/blob/main/CHANGES.md"
+Issues = "https://github.com/eozilla/eozilla-cwltool/issues"
 
 [build-system]
 build-backend = "hatchling.build"
-requires = ["hatchling"]
+requires = ["hatchling >= 1.26, <1.32"]
 
 # --- tools configuration
 
@@ -66,7 +66,7 @@ sources = ["src"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-  "src/eozilla_eoap/**/*",
+  "src/wraptile_cwltool/**/*",
   "pyproject.toml",
   "README.md",
   "LICENSE",
@@ -76,17 +76,35 @@ include = [
 skip = [".idea", ".github", ".pixi", "htmlcov", "site"]
 profile = "black"
 line_length = 88
+known_first_party = [
+    "appligator",
+    "cuiman",
+    "eozilla",
+    "gavicore",
+    "procodile",
+    "wraptile",
+    "wraptile_cwltool",
+]
 
 [tool.black]
 line-length = 88
 
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+include = [
+    "wraptile-cwltool/**/*.py",
+]
+
 [tool.ruff.lint]
 select = [
-    "B", # pycodestyle (coding style)
-    "E", # pyflakes (basic errors)
-    "F", # bugbear (common logic issues)
+    "B", # bugbear (common logic issues)
+    "E", # pycodestyle (coding style)
+    "F", # pyflakes (basic errors)
     "I", # Isort (import order)
     "S", # Bandit (security checks)
+    "TC010", # flake8-type-checking (invalid string member in X | Y union)
 ]
 ignore = [
     "E501",  # line-too-long
@@ -96,6 +114,21 @@ ignore = [
 per-file-ignores = { "*.ipynb" = ["E402"] }
 isort = { relative-imports-order = "closest-to-furthest" }
 
+[tool.coverage.report]
+omit = [
+]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+disable_error_code = ["import-untyped"]
+plugins = ["pydantic.mypy"]
+exclude = [
+    "wraptile-cwltool/tests",
+    "docs/",
+    "example-eoaps",
+]
+
 # --- pixi configuration
 
 [tool.pixi.workspace]
@@ -103,8 +136,13 @@ channels = ["conda-forge"]
 platforms = ["linux-64", "osx-64", "win-64"]
 
 [tool.pixi.pypi-dependencies]
-# eozilla-eoap source package
-eozilla_eoap = { path = ".", editable = true }
+wraptile-cwltool = { path = "./wraptile-cwltool", editable = true }
+appligator = { path = "../eozilla/appligator", editable = true }
+gavicore = { path = "../eozilla/gavicore", editable = true }
+procodile = { path = "../eozilla/procodile", editable = true }
+wraptile = { path = "../eozilla/wraptile", editable = true }
+# For PyPI builds (maybe replace by some pixi-friendly tool)
+build = ">=1.3.0,<1.5.1"
 
 [tool.pixi.dependencies]
 # Combined eozilla-eopa + wraptile dependencies to prevent our editable
@@ -141,45 +179,88 @@ xarray = "*"
 # zarr 3.2.x can no longer work with Windows file URIs, like file:///C:/...
 zarr = ">=3.1,<3.2"
 pydantic = ">=2.13.4,<3"
-mkdocs = ">=1.6.1,<2"
-mkdocs-autorefs = ">=1.4.4,<2"
-mkdocs-get-deps = ">=0.2.2,<0.3"
-mkdocs-material = ">=9.7.7,<10"
-mkdocs-material-extensions = ">=1.3.1,<2"
-mkdocstrings = ">=1.0.6,<2"
-mkdocstrings-python = ">=2.0.5,<3"
-wraptile = ">=0.4.0"
-gavicore = ">=0.4.0"
-procodile = ">=0.4.0"
+zensical = ">=0.1.6,<0.2"
+mkdocstrings = ">=1.0.8,<2"
+hatchling = ">=1.26,<1.32"
+
+########################## Tasks ###############################
+
+# pixi run tests
 
 [tool.pixi.tasks]
-serve-docs = "mkdocs serve"
-build-docs = "mkdocs build"
-test-cwltool = "pytest tests/cwltool"
-test-interfaces = "pytest tests/interfaces"
-test-procolike = "pytest tests/procolike"
-test-service = "pytest tests/service"
-check-cwltool = "ruff check src/eozilla_eoap/cwltool"
-check-interfaces = "ruff check src/eozilla_eoap/interfaces"
-check-procolike = "ruff check src/eozilla_eoap/procolike"
-check-service = "ruff check src/eozilla_eoap/service"
-typecheck = "mypy src/"
-sort-imports = "isort src/ tests/"
-format = { cmd = ["ruff format src/ tests/"], depends-on = ["sort-imports"]}
+test-cwltool = "pytest wraptile-cwltool/tests/cwltool"
+test-interfaces = "pytest wraptile-cwltool/tests/interfaces"
+test-procolike = "pytest wraptile-cwltool/tests/procolike"
+test-service = "pytest wraptile-cwltool/tests/service"
+cov-report-html = "coverage html -d .cov-report && coverage report"
+cov-report-xml = "coverage xml -o coverage.xml && coverage report"
+cov-wraptile = "pytest --cov wraptile-cwltool/src/wraptile_cwltool --cov-report= --cov-append wraptile-cwltool/tests"
+format = "ruff format ."
+check-wraptile = "ruff check wraptile-cwltool/src"
+typecheck = "mypy ."
+doc-build = "zensical build --strict"
+doc-serve = "zensical serve"
 
 [tool.pixi.tasks.tests]
 depends-on = [
   "test-cwltool",
   "test-interfaces",
   "test-procolike",
-  "test-service"
+  "test-service",
+]
+
+# pixi run coverage / coverage-ci
+
+[tool.pixi.tasks.coverage]
+depends-on = ["cov-modules", "cov-report-html"]
+
+[tool.pixi.tasks.coverage-ci]
+depends-on = ["cov-modules", "cov-report-xml"]
+
+[tool.pixi.tasks.cov-modules]
+depends-on = [
+    "cov-wraptile",
 ]
 
 [tool.pixi.tasks.checks]
 depends-on = [
-    "check-cwltool",
-    "check-interfaces",
-    "check-procolike",
-    "check-service",
-    "typecheck"
+  "check-wraptile",
+  "typecheck"
 ]
+
+# pixi run build
+
+[tool.pixi.tasks.build]
+depends-on = [
+  "build-wraptile",
+]
+
+[tool.pixi.tasks.build-wraptile]
+cwd = "wraptile-cwltool"
+cmd = "hatch build --clean"
+
+# pixi run deploy-check
+
+[tool.pixi.tasks.deploy-check]
+depends-on = [
+  "deploy-check-wraptile",
+]
+
+[tool.pixi.tasks.deploy-check-wraptile]
+cwd = "wraptile-cwltool"
+cmd = "python -m twine check dist/*"
+
+# pixi run deploy
+# Note: this task requires PyPI credentials to be either provided
+# env var pair or as .pypirc/
+#   TWINE_USERNAME=__twine__
+#   TWINE_PASSWORD=pypi-f34h6dadf2.....
+
+[tool.pixi.tasks.deploy]
+depends-on = [
+  "deploy-wraptile",
+]
+
+[tool.pixi.tasks.deploy-wraptile]
+cwd = "wraptile-cwltool"
+cmd = "python -m twine upload dist/*"

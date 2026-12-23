@@ -43,7 +43,7 @@ sort imports statements according to the default settings of
 1. Python standard library imports, e.g., `os`, `typing`, etc
 2. 3rd-party imports, e.g., `xarray`, `zarr`, etc
 3. 1st-party library module imports using absolute paths, 
-   e.g., `from eozilla_eoap.a.b.c import d`. 
+   e.g., `from wraptile_cwltool.a.b.c import d`. 
 4. 1st-party library module imports from local modules: 
    Relative imports such as `from .c import d` are ok
    while `..c import d` are not ok.

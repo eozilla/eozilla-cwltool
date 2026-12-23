@@ -1,7 +1,7 @@
 # Interfaces
 
-::: eozilla_eoap.interfaces.Process
+::: wraptile_cwltool.interfaces.Process
 
-::: eozilla_eoap.interfaces.Registry
+::: wraptile_cwltool.interfaces.Registry
 
-::: eozilla_eoap.interfaces.Runner
+::: wraptile_cwltool.interfaces.Runner
