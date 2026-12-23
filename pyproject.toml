@@ -23,9 +23,6 @@ classifiers = [
   "Intended Audience :: Developers",
   "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.11",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Topic :: Software Development",
   "Topic :: Scientific/Engineering",
@@ -34,7 +31,7 @@ classifiers = [
   "Operating System :: Unix",
   "Operating System :: MacOS",
 ]
-requires-python = ">= 3.11"
+requires-python = ">= 3.14"
 dependencies = [
   "fastapi",
   "pydantic",
@@ -120,7 +117,7 @@ omit = [
 ]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 check_untyped_defs = true
 disable_error_code = ["import-untyped"]
 plugins = ["pydantic.mypy"]

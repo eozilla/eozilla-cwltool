@@ -160,8 +160,8 @@ class Job(JobContext):
             process=process,
             job_id=job_id,
             cwl_runner=cwl_runner,
-            subscriber=request.subscriber,
             artifact_manager=artifact_manager,
+            subscriber=request.subscriber,
         )
 
     def __init__(
@@ -170,8 +170,8 @@ class Job(JobContext):
         process: EoapProcess,
         job_id: str,
         cwl_runner: Runner,
+        artifact_manager: LocalArtifactManager,
         subscriber: Optional[Subscriber] = None,
-        artifact_manager: Optional[LocalArtifactManager] = None,
     ):
         """Internal constructor.
         Use `Job.create() instead.`

@@ -330,7 +330,7 @@ class EoapProcess(Process):
         raise EntrypointNotFoundError("No workflow entrypoint found.")
 
     @classmethod
-    def _get_workflow_input(cls, cwl_node: Dict) -> Dict:
+    def _get_workflow_input(cls, cwl_node: parser.Workflow) -> Dict:
         """Extract Input Attribute of Node
 
         Args:
@@ -342,7 +342,7 @@ class EoapProcess(Process):
         return cwl_node.inputs
 
     @classmethod
-    def _get_workflow_ouput(cls, cwl_node: Dict) -> Dict:
+    def _get_workflow_ouput(cls, cwl_node: parser.Workflow) -> Dict:
         """Extract Output Attribute of Node
 
         Args:
@@ -552,7 +552,7 @@ def _resolve_ogc_schema_from_cwl_utils(
                     ),
                 ]
             else:
-                schema_list: List[Schema] = [
+                schema_list: List[Schema] = [  # type: ignore[no-redef]
                     Schema(
                         contentMediaType="application/json",
                         contentSchema="https://raw.githubusercontent.com/radiantearth/stac-spec/refs/heads/master/catalog-spec/json-schema/catalog.json",
@@ -723,11 +723,7 @@ def _recursively_extract_special_defaults_to_pydantic(arg_default):
 
 
 def _resolve_to_pydantic_tuple(
-    arg_value: str
-    | list
-    | parser.InputArraySchema
-    | parser.InputEnumSchema
-    | parser.InputRecordSchema,
+    arg_value: Any | None,
     arg_default: Any = None,
     *,
     arg_from_array: bool = False,
@@ -740,7 +736,7 @@ def _resolve_to_pydantic_tuple(
     a type Python can represent.
 
     Args:
-        arg_value (str | list | parser.InputArraySchema | parser.InputEnumSchema | parser.InputRecordSchema): Type field of workflow input item.
+        arg_value (Any, optional): Type field of workflow input item.
         arg_default (Any, optional): Optional default value. Defaults to None.
         arg_from_array (bool, optional): Boolean indicating whether type was deduced from array. Defaults to False.
 
@@ -792,12 +788,12 @@ def _resolve_to_pydantic_tuple(
             content, arg_default=arg_default, arg_from_array=False
         )
 
-        if type(resolved_opt_value) is type:
-            # something like a: int | None = None
-            return (resolved_opt_value | None, None)
-        else:
+        if isinstance(resolved_opt_value, tuple):
             # someting like a: int | None = 1
             return (resolved_opt_value[0] | None, resolved_opt_value[1])
+        else:
+            # something like a: int | None = None
+            return (resolved_opt_value | None, None)
     elif isinstance(arg_value, parser.InputEnumSchema):
         return (
             (Literal[*arg_value.symbols], arg_default)

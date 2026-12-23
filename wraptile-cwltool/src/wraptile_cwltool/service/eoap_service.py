@@ -4,7 +4,7 @@ from concurrent.futures import CancelledError, Future, wait
 from concurrent.futures.process import ProcessPoolExecutor
 from concurrent.futures.thread import ThreadPoolExecutor
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, cast
 from urllib.request import url2pathname
 from uuid import uuid4
 
@@ -268,8 +268,8 @@ class LocalEoapService(ServiceBase, DruService):
 
     async def deploy_process(
         self,
-        request: Request,
-        response: Response,
+        request: Request, # TODO: Adapt Gavicore signature to explicitly include request and response objects!
+        response: Response, # TODO: Adapt Gavicore signature to explicitly include request and response objects!
         w: str | None = None,
     ) -> Optional[ProcessSummary]:
         if request.headers.get("Content-Type") not in self.SUPPORTED_MEDIA_TYPES:
@@ -282,7 +282,7 @@ class LocalEoapService(ServiceBase, DruService):
         eoap: dict = await load_and_validate_from_body(request)
 
         try:
-            process: EoapProcess = self.process_registry.create(eoap, entrypoint=w)
+            process: EoapProcess = cast(EoapProcess, self.process_registry.create(eoap, entrypoint=w))
         except RuntimeError:
             raise ServiceException(
                 status_code=403,
@@ -320,8 +320,8 @@ class LocalEoapService(ServiceBase, DruService):
     async def replace_process(
         self,
         process_id: str,
-        request: Request,
-        response: Response,
+        request: Request, # TODO: Adapt Gavicore signature to explicitly include request and response objects!
+        response: Response, # TODO: Adapt Gavicore signature to explicitly include request and response objects!
         w: str | None = None,
     ) -> Optional[ProcessSummary]:
         if request.headers.get("Content-Type") not in self.SUPPORTED_MEDIA_TYPES:
@@ -334,9 +334,9 @@ class LocalEoapService(ServiceBase, DruService):
         eoap: dict = await load_and_validate_from_body(request)
 
         try:
-            process: EoapProcess = self.process_registry.update(
+            process: EoapProcess = cast(EoapProcess, self.process_registry.update(
                 process_id, eoap, entrypoint=w or process_id
-            )
+            ))
         except RuntimeError:
             raise ServiceException(
                 status_code=403,
@@ -396,7 +396,7 @@ class LocalEoapService(ServiceBase, DruService):
             processDescription=OgcApplicationPackageProcessDescription(
                 process=eoap.description
             ),
-            executionUnit=CwlDescription(mediaType="application/cwl", value=cwl),
+            executionUnit=CwlDescription(media_type="application/cwl", value=cwl),
         )
 
     def _ensure_executor(self) -> ThreadPoolExecutor | ProcessPoolExecutor:
@@ -451,7 +451,7 @@ class LocalEoapService(ServiceBase, DruService):
             return job_results
         return future_result
 
-    def _get_process(self, process_id: str) -> Process:
+    def _get_process(self, process_id: str) -> EoapProcess:
         try:
             process = self.process_registry.read(process_id)
         except KeyError:
@@ -467,7 +467,7 @@ class LocalEoapService(ServiceBase, DruService):
                     detail=f"Process {process_id!r} is immutable",
                     type_id="immutable-process",
                 ) from None
-        return process
+        return cast(EoapProcess, process)
 
     def _get_job(
         self, job_id: str, forbidden_status_codes: dict[JobStatus, str]
@@ -506,7 +506,7 @@ def _run_imported_job(
         example="path.to.module:service",
     )
     service.process_registry.configure()
-    process = service.process_registry._eoaps.get(process_id)
+    process = service.process_registry._eoaps.get(process_id)  # type: ignore[attr-defined]
     if process is None:
         raise RuntimeError(f"Process {process_id!r} does not exist")
     job = Job.create(

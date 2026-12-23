@@ -11,6 +11,8 @@ from cwltool.executors import SingleJobExecutor
 from cwltool.factory import Factory, Callable as CwlCallable
 from cwltool.process import Process
 from cwltool.utils import JobsGeneratorType, JobsType, OutputCallbackType
+from cwltool.loghandler import _logger
+from cwltool.job import JobBase
 from procodile.job import JobCancelledException, NullJobContext
 
 from wraptile_cwltool.interfaces import Runner
@@ -62,10 +64,8 @@ class CallbackExecutor(SingleJobExecutor):
     `NullJobContext` is used.
     """
 
-    def __init__(self, context: Optional[Job] = None) -> None:
-        self.context: Job | NullJobContext = (
-            NullJobContext() if not context else context
-        )
+    def __init__(self, context: Job | NullJobContext) -> None:
+        self.context: Job | NullJobContext = context
         super().__init__()
 
     def __call__(
@@ -73,6 +73,7 @@ class CallbackExecutor(SingleJobExecutor):
         process: Process,
         job_order_object: CWLObjectType,
         runtime_context: RuntimeContext,
+        logger: logging.Logger = _logger,
     ) -> tuple[CWLObjectType | None, str]:
         """Custom Call Implementation for Executor
 
@@ -135,15 +136,18 @@ class CallbackExecutor(SingleJobExecutor):
         # within the stack frame(?) of the newly registered `wrapped_job` function, we still
         # have access to the original process.job object because of Python's lexcial scoping
         # rules
-        process.job = job
+        process.job = job # type: ignore[method-assign]
 
         return super().__call__(
             process,
             job_order_object,
             runtime_context,
+            logger,
         )
 
-    def _wrap_run(self, job: JobsType):
+    def _wrap_run(self, job: JobsType | None):
+        if job is None:
+            raise ValueError("Provided empty job object.")
         # bound method, i.e. storing a pointer to the original process.job
         original = job.run
 
@@ -172,7 +176,7 @@ class CallbackExecutor(SingleJobExecutor):
         # within the stack frame(?) of the newly registered `wrapped_job` function, we still
         # have access to the original process.job object because of Python's lexcial scoping
         # rules
-        job.run = run
+        job.run = run # type: ignore[method-assign, assignment]
 
 
 class CwlToolRunner(Runner):
@@ -233,7 +237,7 @@ class CwlToolRunner(Runner):
         out_dir: Path = Path(temporary_output_directory, "out")
         log_dir: Path = Path(temporary_output_directory, "log")
 
-        context = context or NullJobContext()
+        job_context: Job | NullJobContext = context or NullJobContext()
 
         with (
             CwltoolLogger(str(Path(log_dir, "run.log"))),
@@ -255,7 +259,7 @@ class CwlToolRunner(Runner):
             )
 
             factory: Factory = Factory(
-                executor=CallbackExecutor(context),
+                executor=CallbackExecutor(job_context),
                 runtime_context=runtime_context,
             )
 
@@ -268,7 +272,7 @@ class CwlToolRunner(Runner):
             except WorkflowException as e:
                 # cwltool wraps any unknown error into WorkflowException,
                 # this is why I need to check the context explicitly
-                if context.is_cancelled():
+                if job_context.is_cancelled():
                     raise JobCancelledException from e
                 else:
                     raise e

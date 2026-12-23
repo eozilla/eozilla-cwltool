@@ -111,6 +111,10 @@ class LocalEaopRegistry(Registry):
             # upsert resulting in process named identically to the one the user requested
             # upsert is a bit more "expensive" because reading internal mapping is accessed twice
             return self.create(contents=contents, entrypoint=entrypoint)
+        
+        assert existing_process is not None, (
+            "Trying to update a non-existing process."
+        )
 
         assert process_id == existing_process.description.id, (
             "Creation of EoapProcess potentially changed, expected process Ids to be identical."

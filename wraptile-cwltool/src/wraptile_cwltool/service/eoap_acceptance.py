@@ -3,7 +3,7 @@ import json
 import logging
 import tempfile
 from itertools import chain
-from typing import List
+from typing import Any, List, Iterable
 
 import yaml
 from cwl_utils import parser
@@ -30,11 +30,15 @@ async def load_and_validate_from_body(request: Request) -> dict:
             CWL couldn't be loaded.
         ServiceException: CWL document doesn't adhere to CWL specification or
             fails EOAP validation.
+        ValueError: HTTP request doesn't include a Content-Type header.
 
     Returns:
         dict: Loaded (but not parsed) CWL body.
     """
-    content_header: str = request.headers.get("Content-Type")
+    content_header: str | None = request.headers.get("Content-Type")
+
+    if content_header is None:
+        raise ValueError("Client request did not supply a content header.")
 
     body: bytes = await request.body()
 
@@ -217,7 +221,7 @@ def check_eoap_requirement_08(cwl_object: list) -> tuple[bool, str | None]:
     all_have_requirements = all(map(lambda x: x.requirements is not None, clis))
 
     all_have_docker_requirement = True
-    requirements: List[parser.ProcessRequirement] = map(lambda x: x.requirements, clis)
+    requirements: Iterable[Any | None] = map(lambda x: x.requirements, clis)
     for req in requirements:
         if req is None:
             return False, None
@@ -278,10 +282,12 @@ def check_eoap_requirement_10(cwl_object: list) -> tuple[bool, str | None]:
         parser.cwl_v1_0.Workflow | parser.cwl_v1_1.Workflow | parser.cwl_v1_2.Workflow
     ] = list(filter(lambda x: x.class_ == "Workflow", cwl_object))
 
-    workflow_inputs: List[List[parser.WorkflowInputParameter]] = map(
+    workflow_inputs: Iterable[Iterable[Any]] = map(
         lambda x: x.inputs, workflows
     )
     for workflow_input in chain(*workflow_inputs):
+        if not isinstance(workflow_input, parser.WorkflowInputParameter):
+            return False, None
         if not (workflow_input.id and workflow_input.label and workflow_input.doc):
             return False, None
 
@@ -308,7 +314,7 @@ def check_eoap_requirement_11(cwl_object: dict) -> tuple[bool, str | None]:
     if not isinstance(cwl_object, dict):
         return False, "CWL object is not a dictionary."
 
-    namespaces: dict = cwl_object.get("$namespaces")
+    namespaces: dict | None = cwl_object.get("$namespaces")
 
     if namespaces is None or type(namespaces) is not dict:
         return False, "No dict-typed namespaces object present."

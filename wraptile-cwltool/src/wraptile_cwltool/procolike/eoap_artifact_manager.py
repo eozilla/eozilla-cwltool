@@ -307,23 +307,26 @@ class WrappedFtpUrl:
     path: str
 
 
-def _string_to_url_class(url: str) -> WrappedHttpUrl | WrappedFtpUrl:
+def _string_to_url_class(url: str | None) -> WrappedHttpUrl | WrappedFtpUrl:
     """Convert an URL to a known URL Type
 
     The supplied URL is validated using pydantic's `AnyUrl` model and
     converted to a known URL type for downloading.
 
     Args:
-        url (str): URL supplied by the user in process execution request
+        url (str | None): URL supplied by the user in process execution request
             for arguments of type `File`.
 
     Raises:
         NotImplementedError: Supplied URL's scheme is not implemented for
             remote data access.
+        ValueError: Raised in case url is None.
 
     Returns:
         WrappedHttpUrl | WrappedFtpUrl: Instance of URL type.
     """
+    if url is None:
+        raise ValueError("Provided empty url parameter to `_string_to_url_class`.")
     any_url: AnyUrl = AnyUrl(url)
     if any_url.scheme in ["http", "https"]:
         return WrappedHttpUrl(url)
@@ -332,17 +335,19 @@ def _string_to_url_class(url: str) -> WrappedHttpUrl | WrappedFtpUrl:
     ]:
         user: str = unquote(any_url.username) if any_url.username else ""
         password: str = unquote(any_url.password) if any_url.password else ""
+        if any_url.host is None or any_url.path is None:
+            raise ValueError("Host and path fragments are not allowed to be missing in FTP url.")
         return WrappedFtpUrl(user, password, any_url.host, unquote(any_url.path))
     else:
         raise NotImplementedError(f"No support for URLs with scheme {any_url.scheme}")
 
 
 @singledispatch
-def _dispatch_singular_file_download(url: AnyUrl) -> Path:
+def _dispatch_singular_file_download(url) -> Path:
     """Generic Function for Remote File Download
 
     Args:
-        url (AnyUrl): Previously converted URL.
+        url: Previously converted URL.
 
     Raises:
         TypeError: Raised in case not-implemented URL type is supplied.
@@ -518,7 +523,7 @@ def _iteratively_stage_in_files(
                     if path_to_location:
                         potential_file.location = potential_file.path
                         potential_file.path = None
-        elif issubclass(annotation, File):
+        elif issubclass(annotation, File):  # type: ignore[arg-type]
             f: File = model.__dict__[tag]
             return_mapping[tag] = [
                 Path(
@@ -558,11 +563,11 @@ def _get_local_catalog_base_directory(catalog: Catalog) -> Path:
 
 
 @singledispatch
-def _dispatch_stac_resolving(stac_obj: pystac.STACObject) -> Catalog:
+def _dispatch_stac_resolving(stac_obj) -> Catalog:
     """Generic Function for Remote STAC Download
 
     Args:
-        stac_obj (pystac.STACObject): In-memory representation of STAC object.
+        stac_obj: In-memory representation of STAC object.
 
     Raises:
         NotImplementedError: Raised in case not-implemented STAC type is supplied.
@@ -664,11 +669,11 @@ def _(stac_obj: Item) -> Catalog:
     return catalog
 
 
-def _load_remote_stac(path: str) -> ItemCollection | Catalog | Item:
+def _load_remote_stac(path: str | None) -> ItemCollection | Catalog | Item:
     """Read STAC Object from Outside the Service.
 
     Args:
-        path (str): URL pointing to a STAC Object either on the file
+        path (str | None): URL pointing to a STAC Object either on the file
         system or accessible via HTTP/S.
 
     Notes
@@ -681,10 +686,13 @@ def _load_remote_stac(path: str) -> ItemCollection | Catalog | Item:
             pydantic's HttpUrl-scheme or FileUrl-scheme.
         ValueError: Raised in case the supplied URL does not point to
             a STAC ItemCollection, STAC Catalog or STAC Item.
+        ValueError: Raied in case path is None.
 
     Returns:
         ItemCollection | Catalog | Item: In-memory representation of STAC object.
     """
+    if path is None:
+        raise ValueError("Provided empty path argument to `_load_remote_stac`")
     scheme, _ = path.split(":", maxsplit=1)
     if scheme == "file":
         validated_url = FileUrl(path).path
@@ -696,9 +704,9 @@ def _load_remote_stac(path: str) -> ItemCollection | Catalog | Item:
         )
 
     try:
-        generic_stac_obj: STACObject = STACObject.from_file(validated_url)
+        generic_stac_obj: STACObject = STACObject.from_file(str(validated_url))
     except pystac.errors.STACTypeError:
-        return ItemCollection.from_file(validated_url)
+        return ItemCollection.from_file(str(validated_url))
     else:
         if generic_stac_obj.STAC_OBJECT_TYPE == "Catalog":
             return Catalog.from_dict(generic_stac_obj.to_dict())
@@ -710,7 +718,7 @@ def _load_remote_stac(path: str) -> ItemCollection | Catalog | Item:
             ) from None
 
 
-def _load_local_stac_from_cwl_output(path: str) -> Catalog:
+def _load_local_stac_from_cwl_output(path: str | None) -> Catalog:
     """Read STAC Object from Local Location.
 
     Notes:
@@ -718,18 +726,20 @@ def _load_local_stac_from_cwl_output(path: str) -> Catalog:
       be named "catalog.json"
 
     Args:
-        path (str): Path pointing to a local STAC Object.
+        path (str | None): Path pointing to a local STAC Object.
 
     Raises:
         ValidationError: Raised in case the supplied URL does not match
             pydantic's FileUrl-scheme.
         RuntimeError: Raied in case there's no file called 'catalog.json'.
         ValueError: Raised in case the supplied URL does not point to
-            a STAC Catalog.
+            a STAC Catalog or is None.
 
     Returns:
         ItemCollection | Catalog | Item: In-memory representation of STAC object.
     """
+    if path is None:
+        raise ValueError("Provided empty path parameter to `_load_local_stac_from_cwl_output`.")
     validated_url: FileUrl = FileUrl(path + "/catalog.json")
     parsed_path: str = url2pathname(str(validated_url), require_scheme=True)
 
@@ -788,7 +798,7 @@ def _wolfgang_beltracchi(
         # pystac's Asset.copy does not work when directories
         # e.g. ZARR is (usually?) implemented as a directory structure
         shutil.copytree(asset_path, new_location)
-        new_asset: Asset = value.clone()
+        new_asset: Asset = value.clone()  # type: ignore[no-redef]
         new_asset.href = new_location
     else:
         raise ValueError("Unsupported underlying file system object for STAC Asset.")
@@ -838,7 +848,7 @@ def _copy_local_stac_catalog_to_new_trunk(
         prepend_file_scheme=True,
     )
 
-    url_destination_trunk = pathname2url(self_destination_trunk, add_scheme=True)
+    url_destination_trunk = pathname2url(str(self_destination_trunk), add_scheme=True)
 
     stac_obj.make_all_asset_hrefs_absolute()
 
@@ -948,7 +958,7 @@ def _iteratively_stage_in_directories(
                     if path_to_location:
                         potential_directory.location = potential_directory.path
                         potential_directory.path = None
-        elif issubclass(annotation, Directory):
+        elif issubclass(annotation, Directory):  # type: ignore[arg-type]
             d: File = model.__dict__[tag]
             return_mapping[tag] = [
                 _get_local_catalog_base_directory(
